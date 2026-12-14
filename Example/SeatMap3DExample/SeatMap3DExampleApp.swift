@@ -150,6 +150,8 @@ struct TicketsScreen: View {
 /// booking. Use `externalEvent` instead of `venue` for an event's hall.
 struct HallScreen: View {
   @State private var notice: String?
+  /// The seat whose view is showing.
+  @State private var viewed: SeatMap3DViewedSeat?
 
   var body: some View {
     SeatMap3DView(
@@ -159,8 +161,16 @@ struct HallScreen: View {
       origin: Config.origin,
       theme: .dark,
       widgetUrl: Config.widgetUrl,
-      onError: { error in notice = "\(error.code): \(error.message)" }
+      onError: { error in notice = "\(error.code): \(error.message)" },
+      onSeatView: { seat in viewed = seat }
     )
+    .safeAreaInset(edge: .bottom) {
+      Text(viewed.map { "\($0.sectionLabel), row \($0.rowLabel), seat \($0.seatLabel)" } ?? "Pick a seat to see its view")
+        .font(.headline)
+        .frame(maxWidth: .infinity)
+        .padding()
+        .background(.bar)
+    }
     .navigationTitle("The hall")
     .navigationBarTitleDisplayMode(.inline)
     .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {

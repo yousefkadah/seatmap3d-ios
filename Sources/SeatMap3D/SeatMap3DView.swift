@@ -39,6 +39,7 @@ public struct SeatMap3DView: UIViewRepresentable {
   private let onHoldExpired: (() -> Void)?
   private let onError: ((SeatMap3DError) -> Void)?
   private let onExternalLink: ((URL) -> Void)?
+  private let onSeatView: ((SeatMap3DViewedSeat) -> Void)?
 
   /// - Parameters:
   ///   - publicKey: Publishable key (`pk_live_...` or `pk_test_...`).
@@ -66,6 +67,7 @@ public struct SeatMap3DView: UIViewRepresentable {
   ///     without `mode: .view`, is `invalid_options`.
   ///   - onExternalLink: The buyer tapped a link in the widget. The web view stays on the seat
   ///     map. Without a handler the link opens in the system browser.
+  ///   - onSeatView: View mode: a visitor opened the view from a seat. Never runs in book mode.
   public init(
     publicKey: String,
     event: String? = nil,
@@ -86,7 +88,8 @@ public struct SeatMap3DView: UIViewRepresentable {
     onCheckout: ((SeatMap3DSelection) -> Void)? = nil,
     onHoldExpired: (() -> Void)? = nil,
     onError: ((SeatMap3DError) -> Void)? = nil,
-    onExternalLink: ((URL) -> Void)? = nil
+    onExternalLink: ((URL) -> Void)? = nil,
+    onSeatView: ((SeatMap3DViewedSeat) -> Void)? = nil
   ) {
     self.init(
       options: SeatMap3DOptions(
@@ -100,7 +103,8 @@ public struct SeatMap3DView: UIViewRepresentable {
       onCheckout: onCheckout,
       onHoldExpired: onHoldExpired,
       onError: onError,
-      onExternalLink: onExternalLink
+      onExternalLink: onExternalLink,
+      onSeatView: onSeatView
     )
   }
 
@@ -113,7 +117,8 @@ public struct SeatMap3DView: UIViewRepresentable {
     onCheckout: ((SeatMap3DSelection) -> Void)? = nil,
     onHoldExpired: (() -> Void)? = nil,
     onError: ((SeatMap3DError) -> Void)? = nil,
-    onExternalLink: ((URL) -> Void)? = nil
+    onExternalLink: ((URL) -> Void)? = nil,
+    onSeatView: ((SeatMap3DViewedSeat) -> Void)? = nil
   ) {
     self.options = options
     self.controller = controller
@@ -123,6 +128,7 @@ public struct SeatMap3DView: UIViewRepresentable {
     self.onHoldExpired = onHoldExpired
     self.onError = onError
     self.onExternalLink = onExternalLink
+    self.onSeatView = onSeatView
   }
 
   public func makeUIView(context: Context) -> SeatMap3DUIView {
@@ -154,6 +160,7 @@ public struct SeatMap3DView: UIViewRepresentable {
     view.onHoldExpired = onHoldExpired
     view.onError = onError
     view.onExternalLink = onExternalLink
+    view.onSeatView = onSeatView
     if view.controller !== controller { view.controller = controller }
     if view.options != options { view.options = options }
   }

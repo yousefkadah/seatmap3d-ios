@@ -94,6 +94,52 @@ public struct SeatMap3DSeat: Codable, Hashable, Identifiable, Sendable {
   }
 }
 
+/// View mode: the seat whose view a visitor opened. Nothing is held or booked.
+public struct SeatMap3DViewedSeat: Codable, Hashable, Identifiable, Sendable {
+  public var id: String
+  public var section: String
+  public var sectionLabel: String
+  public var row: Int
+  public var number: Int
+  /// The row as the venue's chart prints it (`12`, or `א` for a lettered row).
+  public var rowLabel: String
+  /// The seat as printed (`7`, or `A1` for a named seat or wheelchair place).
+  public var seatLabel: String
+
+  public init(
+    id: String, section: String, sectionLabel: String, row: Int, number: Int, rowLabel: String, seatLabel: String
+  ) {
+    self.id = id
+    self.section = section
+    self.sectionLabel = sectionLabel
+    self.row = row
+    self.number = number
+    self.rowLabel = rowLabel
+    self.seatLabel = seatLabel
+  }
+
+  /// Reads a viewed seat from the widget, or returns nil if it has no id.
+  init?(json: JSONValue?) {
+    guard case let .object(o)? = json, case let .string(id)? = o["id"] else { return nil }
+    self.init(
+      id: id,
+      section: o["section"].string(),
+      sectionLabel: o["sectionLabel"].string(fallback: o["section"].string()),
+      row: o["row"].int,
+      number: o["number"].int,
+      rowLabel: o["rowLabel"].string(fallback: o["row"].string()),
+      seatLabel: o["seatLabel"].string(fallback: o["number"].string())
+    )
+  }
+
+  public init(from decoder: Decoder) throws {
+    guard let seat = SeatMap3DViewedSeat(json: try JSONValue(from: decoder)) else {
+      throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Not a seat"))
+    }
+    self = seat
+  }
+}
+
 /// The buyer's selection, sent on every change and when the buyer presses "Continue".
 public struct SeatMap3DSelection: Codable, Hashable, Sendable {
   /// The hold that reserves these seats, or nil when nothing is selected. On checkout, send only

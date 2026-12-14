@@ -53,6 +53,9 @@ public final class SeatMap3DUIView: UIView {
   /// The buyer tapped a link in the widget (venue sources, map attribution). The web view stays
   /// on the seat map. Without a handler the link opens in the system browser.
   public var onExternalLink: ((URL) -> Void)?
+  /// View mode: a visitor opened the view from a seat (from the list, the row strip or the 3D
+  /// map). Never runs in book mode.
+  public var onSeatView: ((SeatMap3DViewedSeat) -> Void)?
 
   /// Whether Safari's Web Inspector can inspect the widget (iOS 16.4 and later). Off by default.
   public var isInspectable: Bool = false {
@@ -255,6 +258,8 @@ public final class SeatMap3DUIView: UIView {
       onHoldExpired?()
     case let .error(error):
       onError?(error)
+    case let .seatView(seat):
+      onSeatView?(seat)
     }
   }
 

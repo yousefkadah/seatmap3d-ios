@@ -111,6 +111,25 @@ final class BridgeTests: XCTestCase {
     XCTAssertNil(selection.expiresAt)
   }
 
+  func testAViewedSeatCarriesItsPrintedLabels() throws {
+    guard case let .seatView(viewed)? = BridgeMessage(raw: wire("seatView", [
+      "id": "hall-3-א", "section": "hall", "sectionLabel": "Hall", "row": 3, "number": 1,
+      "rowLabel": "ג", "seatLabel": "א", "somethingNew": true,
+    ])) else { return XCTFail("not a seat view") }
+    XCTAssertEqual(viewed, SeatMap3DViewedSeat(
+      id: "hall-3-א", section: "hall", sectionLabel: "Hall", row: 3, number: 1, rowLabel: "ג", seatLabel: "א"
+    ))
+    // Labels fall back to the numbers, and the section's label to its id.
+    guard case let .seatView(plain)? = BridgeMessage(raw: wire("seatView", ["id": "B-12-7", "section": "B", "row": 12, "number": 7])) else {
+      return XCTFail("not a seat view")
+    }
+    XCTAssertEqual(plain, SeatMap3DViewedSeat(
+      id: "B-12-7", section: "B", sectionLabel: "B", row: 12, number: 7, rowLabel: "12", seatLabel: "7"
+    ))
+    // Encodes as the widget sends it, so it decodes back the same.
+    XCTAssertEqual(try JSONDecoder().decode(SeatMap3DViewedSeat.self, from: JSONEncoder().encode(viewed)), viewed)
+  }
+
   func testPayloadsAreNormalized() {
     guard case let .checkout(selection)? = BridgeMessage(raw: wire("checkout", [
       "holdId": "hld_2",
@@ -147,6 +166,8 @@ final class BridgeTests: XCTestCase {
       wire("checkout"),
       wire("ready", "he"),
       wire("error"),
+      wire("seatView"),
+      wire("seatView", ["row": 1, "number": 1]),
     ] {
       XCTAssertNil(BridgeMessage(raw: raw), raw)
     }

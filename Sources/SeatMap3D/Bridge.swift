@@ -12,6 +12,8 @@ enum BridgeMessage: Equatable {
   case checkout(SeatMap3DSelection)
   case holdExpired
   case error(SeatMap3DError)
+  /// View mode: a visitor opened the view from a seat.
+  case seatView(SeatMap3DViewedSeat)
 
   /// Reads a message the host page posted, or returns nil for anything else (malformed JSON,
   /// another source, unknown types). Prices stay integers in the currency's minor unit.
@@ -37,6 +39,9 @@ enum BridgeMessage: Equatable {
     case "error":
       guard let error = SeatMap3DError(json: payload) else { return nil }
       self = .error(error)
+    case "seatView":
+      guard let seat = SeatMap3DViewedSeat(json: payload) else { return nil }
+      self = .seatView(seat)
     default:
       return nil
     }

@@ -117,7 +117,8 @@ enum HostPage {
             onSelectionChange: function (p) { post('selectionChanged', p); },
             onCheckout: function (p) { post('checkout', p); },
             onHoldExpired: function () { post('holdExpired', null); },
-            onError: function (p) { post('error', p); }
+            onError: function (p) { post('error', p); },
+            onSeatView: function (p) { post('seatView', p); }
           }));
         } catch (e) {
           post('error', { code: 'invalid_options', message: String((e && e.message) || e) });

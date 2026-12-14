@@ -2,11 +2,11 @@
 
 The SeatMap3D 3D "view from your seat" picker for iPhone and iPad apps, in SwiftUI or UIKit, on `WKWebView`. iOS 15 and later.
 
-In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/yousefkadah/seatmap3d-ios` and choose **Up to Next Major** from `0.2.0`. Or in `Package.swift`:
+In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/yousefkadah/seatmap3d-ios` and choose **Up to Next Major** from `0.3.0`. Or in `Package.swift`:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/yousefkadah/seatmap3d-ios", from: "0.2.0"),
+  .package(url: "https://github.com/yousefkadah/seatmap3d-ios", from: "0.3.0"),
 ],
 targets: [
   .target(name: "Tickets", dependencies: [.product(name: "SeatMap3D", package: "seatmap3d-ios")]),
@@ -100,6 +100,7 @@ view.addSubview(seatMap)  // and constrain it; without a height constraint it is
 | `onHoldExpired` | The hold ran out and the seats were released. |
 | `onError` | `SeatMap3DError`: `code`, `message`. An invalid `origin`, a missing key or event, or a `venue` without `mode: .view` is `invalid_options`. |
 | `onExternalLink` | The buyer tapped a link in the widget (venue sources, map attribution). The web view stays on the seat map. Without a handler the link opens in the system browser. |
+| `onSeatView` | View mode only. `SeatMap3DViewedSeat`: `id`, `section`, `sectionLabel`, `row`, `number`, `rowLabel`, `seatLabel`, when a visitor opens the view from a seat. |
 
 Prices (`seat.price`, `total`) are integers in the minor unit of the event's `currency`: agorot for ILS, fils for AED. `expiresAt` is a `Date`. `holdId` is nil while nothing is selected. The models are `Codable`; encoding a selection gives the widget's own JSON, with `expiresAt` as an ISO-8601 time.
 
@@ -120,11 +121,12 @@ SeatMap3DView(
   publicKey: "pk_live_...",
   mode: .view,
   venue: "ven_shoham_arts",
-  origin: URL(string: "https://tickets.example.com")!
+  origin: URL(string: "https://tickets.example.com")!,
+  onSeatView: { seat in print("\(seat.sectionLabel), row \(seat.rowLabel), seat \(seat.seatLabel)") }
 )
 ```
 
-In view mode the widget holds nothing: `onSelectionChange`, `onCheckout` and `onHoldExpired` never run, and `maxSeats` is ignored. `onReady` and `onError` work as usual. In book mode a `venue` alone is refused with an `invalid_options` error.
+In view mode the widget holds nothing: `onSelectionChange`, `onCheckout` and `onHoldExpired` never run, and `maxSeats` is ignored. `onSeatView` runs each time a visitor opens the view from a seat, from the list, the row strip or the 3D map; `rowLabel` and `seatLabel` are as the venue's chart prints them (`12` or `א`, `7` or `A1`). `onReady` and `onError` work as usual. In book mode a `venue` alone is refused with an `invalid_options` error.
 
 ## Controller
 

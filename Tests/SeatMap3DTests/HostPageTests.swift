@@ -36,7 +36,7 @@ final class HostPageTests: XCTestCase {
     XCTAssertTrue(s[1].contains("window.SeatMap3DHost = {"))
     XCTAssertTrue(s[1].contains("post('hostReady', null)"))
     XCTAssertTrue(s[1].contains("code: 'invalid_options'"))
-    for callback in ["onReady", "onSelectionChange", "onCheckout", "onHoldExpired", "onError"] {
+    for callback in ["onReady", "onSelectionChange", "onCheckout", "onHoldExpired", "onError", "onSeatView"] {
       XCTAssertTrue(s[1].contains("\(callback): function"), callback)
     }
   }
