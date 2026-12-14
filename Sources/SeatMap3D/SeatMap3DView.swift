@@ -20,8 +20,12 @@ import UIKit
 /// "Continue", `onCheckout` gets the selection: send its `holdId` to your server, which verifies
 /// and books the hold with your secret key.
 ///
-/// - Changing `publicKey`, `event`, `externalEvent`, `origin`, `accent`, `widgetUrl`, `maxSeats` or
-///   `title` loads the widget again.
+/// With `mode: .view` it only shows the hall, with no booking: visitors look around and see the
+/// view from any seat. Give `event` or `externalEvent` for an event's hall, or `venue` for a venue
+/// from the SeatMap3D library.
+///
+/// - Changing `publicKey`, `event`, `externalEvent`, `mode`, `venue`, `layout`, `origin`, `accent`,
+///   `widgetUrl`, `maxSeats` or `title` loads the widget again.
 /// - Changing `lang` or `theme` switches in place.
 /// - Callbacks are read from the latest update, so inline closures are fine.
 /// - The view fills the space it is offered, or is 640 points tall where the height is unlimited
@@ -38,8 +42,13 @@ public struct SeatMap3DView: UIViewRepresentable {
 
   /// - Parameters:
   ///   - publicKey: Publishable key (`pk_live_...` or `pk_test_...`).
-  ///   - event: SeatMap3D event id. Give this or `externalEvent`.
+  ///   - event: SeatMap3D event id. Give this or `externalEvent` (or, in view mode, `venue`).
   ///   - externalEvent: Your own id for the event (the `external_id` you set when creating it).
+  ///   - mode: `.book` (the default) sells seats. `.view` only shows the hall and the view from any
+  ///     seat, with no prices, availability, holds or checkout; the selection, checkout and
+  ///     hold-expired callbacks never run, and `maxSeats` is ignored.
+  ///   - venue: View mode without an event: a venue from the SeatMap3D library (`ven_...`).
+  ///   - layout: One of the venue's layouts (`lay_...`). Nil shows the venue's first layout.
   ///   - origin: A registered origin of your site, `https://host[:port]`. The app never loads
   ///     anything from it. With a `pk_test_` key, `http://localhost:<port>` works too.
   ///   - lang: Nil uses the language set for your site in the dashboard.
@@ -53,13 +62,17 @@ public struct SeatMap3DView: UIViewRepresentable {
   ///   - onSelectionChange: The selection changed (seats added or removed, or the hold renewed).
   ///   - onCheckout: The buyer pressed "Continue". Send `selection.holdId` to your server.
   ///   - onHoldExpired: The hold ran out and the seats were released.
-  ///   - onError: Something went wrong. An invalid `origin`, or a missing key or event, is `invalid_options`.
+  ///   - onError: Something went wrong. An invalid `origin`, a missing key or event, or a `venue`
+  ///     without `mode: .view`, is `invalid_options`.
   ///   - onExternalLink: The buyer tapped a link in the widget. The web view stays on the seat
   ///     map. Without a handler the link opens in the system browser.
   public init(
     publicKey: String,
     event: String? = nil,
     externalEvent: String? = nil,
+    mode: SeatMap3DMode = .book,
+    venue: String? = nil,
+    layout: String? = nil,
     origin: URL,
     lang: SeatMap3DLang? = nil,
     theme: SeatMap3DTheme? = nil,
@@ -77,9 +90,9 @@ public struct SeatMap3DView: UIViewRepresentable {
   ) {
     self.init(
       options: SeatMap3DOptions(
-        publicKey: publicKey, event: event, externalEvent: externalEvent, origin: origin, lang: lang,
-        theme: theme, accent: accent.flatMap(AccentColor.hex), maxSeats: maxSeats, widgetUrl: widgetUrl,
-        title: title
+        publicKey: publicKey, event: event, externalEvent: externalEvent, mode: mode, venue: venue,
+        layout: layout, origin: origin, lang: lang, theme: theme, accent: accent.flatMap(AccentColor.hex),
+        maxSeats: maxSeats, widgetUrl: widgetUrl, title: title
       ),
       controller: controller,
       onReady: onReady,

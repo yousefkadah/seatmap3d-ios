@@ -56,6 +56,56 @@ final class HostPageTests: XCTestCase {
     )
   }
 
+  func testModeVenueAndLayoutGoToRenderOnlyWhenSet() {
+    XCTAssertEqual(
+      HostPage.renderConfig(SeatMap3DOptions(publicKey: "pk", externalEvent: "x", mode: .book, venue: "", layout: "", origin: origin)),
+      ["publicKey": "pk", "externalEvent": "x"]
+    )
+    XCTAssertEqual(
+      HostPage.renderConfig(SeatMap3DOptions(publicKey: "pk", externalEvent: "x", mode: .view, origin: origin)),
+      ["publicKey": "pk", "externalEvent": "x", "mode": "view"]
+    )
+    XCTAssertEqual(
+      HostPage.renderConfig(SeatMap3DOptions(
+        publicKey: "pk", mode: .view, venue: "ven_shoham_arts", layout: "lay_main", origin: origin, maxSeats: 4
+      )),
+      ["publicKey": "pk", "mode": "view", "venue": "ven_shoham_arts", "layout": "lay_main", "maxSeats": 4]
+    )
+    let bridge = scripts(of: HostPage.html(options))[1]
+    for key in ["mode", "venue", "layout"] {
+      XCTAssertFalse(bridge.contains("\"\(key)\""), key)
+    }
+    XCTAssertTrue(scripts(of: HostPage.html(SeatMap3DOptions(
+      publicKey: "pk", mode: .view, venue: "ven_shoham_arts", origin: origin
+    )))[1].contains(#""mode":"view""#))
+  }
+
+  func testViewModeAcceptsAVenueAndBookModeRefusesOne() {
+    func failure(_ options: SeatMap3DOptions) -> SeatMap3DError? {
+      if case let .failure(error) = options.validate() { return error }
+      return nil
+    }
+    XCTAssertEqual(
+      try SeatMap3DOptions(publicKey: "pk", mode: .view, venue: "ven_shoham_arts", origin: origin).validate().get(),
+      "https://tickets.example.com"
+    )
+    XCTAssertNoThrow(try SeatMap3DOptions(publicKey: "pk", externalEvent: "x", mode: .view, origin: origin).validate().get())
+    XCTAssertEqual(
+      failure(SeatMap3DOptions(publicKey: "pk", venue: "ven_shoham_arts", origin: origin)),
+      SeatMap3DError(
+        code: "invalid_options",
+        message: "SeatMap3D: a venue alone can only be shown in view mode (mode: 'view'); to sell seats give event or externalEvent"
+      )
+    )
+    XCTAssertEqual(
+      failure(SeatMap3DOptions(publicKey: "pk", mode: .view, venue: "", origin: origin)),
+      SeatMap3DError(code: "invalid_options", message: "SeatMap3D: give event, externalEvent or venue")
+    )
+    // The embed script makes the same checks, with the same messages.
+    XCTAssertTrue(embedScript.contains("SeatMap3D: give event, externalEvent or venue"))
+    XCTAssertTrue(embedScript.contains("a venue alone can only be shown in view mode (mode: 'view'); to sell seats give event or externalEvent"))
+  }
+
   func testNoLangIsPassedWhenNoneIsGivenSoTheDashboardLanguageApplies() {
     XCTAssertFalse(scripts(of: HostPage.html(options))[1].contains("\"lang\""))
     var fr = options
@@ -142,6 +192,9 @@ final class HostPageTests: XCTestCase {
       { (o: inout SeatMap3DOptions) in o.publicKey = "pk_test_2" },
       { $0.event = "evt_2" },
       { $0.externalEvent = "show-2" },
+      { $0.mode = .view },
+      { $0.venue = "ven_shoham_arts" },
+      { $0.layout = "lay_main" },
       { $0.origin = URL(string: "https://other.example.com")! },
       { $0.accent = "#ff0000" },
       { $0.maxSeats = 2 },

@@ -19,8 +19,12 @@ import WebKit
 /// seatMap.onCheckout = { selection in startCheckout(holdId: selection.holdId) }
 /// ```
 ///
-/// - Changing `publicKey`, `event`, `externalEvent`, `origin`, `accent`, `widgetUrl`, `maxSeats` or
-///   `title` in `options` loads the widget again.
+/// With `mode: .view` it only shows the hall, with no booking: visitors look around and see the
+/// view from any seat. Give `event` or `externalEvent` for an event's hall, or `venue` for a venue
+/// from the SeatMap3D library.
+///
+/// - Changing `publicKey`, `event`, `externalEvent`, `mode`, `venue`, `layout`, `origin`, `accent`,
+///   `widgetUrl`, `maxSeats` or `title` in `options` loads the widget again.
 /// - Changing `lang` or `theme` switches in place.
 /// - Without constraints of its own, the view is 640 points tall.
 @MainActor
@@ -43,7 +47,8 @@ public final class SeatMap3DUIView: UIView {
   public var onCheckout: ((SeatMap3DSelection) -> Void)?
   /// The hold ran out and the seats were released.
   public var onHoldExpired: (() -> Void)?
-  /// Something went wrong. An invalid `origin`, or a missing key or event, is `invalid_options`.
+  /// Something went wrong. An invalid `origin`, a missing key or event, or a `venue` without
+  /// `mode: .view`, is `invalid_options`.
   public var onError: ((SeatMap3DError) -> Void)?
   /// The buyer tapped a link in the widget (venue sources, map attribution). The web view stays
   /// on the seat map. Without a handler the link opens in the system browser.
@@ -78,11 +83,14 @@ public final class SeatMap3DUIView: UIView {
     if options != nil { load() }
   }
 
-  /// A view for `publicKey` and an event, running as a page of `origin`.
+  /// A view for `publicKey` and an event (or, in view mode, a venue), running as a page of `origin`.
   public convenience init(
     publicKey: String,
     event: String? = nil,
     externalEvent: String? = nil,
+    mode: SeatMap3DMode = .book,
+    venue: String? = nil,
+    layout: String? = nil,
     origin: URL,
     lang: SeatMap3DLang? = nil,
     theme: SeatMap3DTheme? = nil,
@@ -94,9 +102,9 @@ public final class SeatMap3DUIView: UIView {
   ) {
     self.init(
       options: SeatMap3DOptions(
-        publicKey: publicKey, event: event, externalEvent: externalEvent, origin: origin, lang: lang,
-        theme: theme, accent: accent.flatMap(AccentColor.hex), maxSeats: maxSeats, widgetUrl: widgetUrl,
-        title: title
+        publicKey: publicKey, event: event, externalEvent: externalEvent, mode: mode, venue: venue,
+        layout: layout, origin: origin, lang: lang, theme: theme, accent: accent.flatMap(AccentColor.hex),
+        maxSeats: maxSeats, widgetUrl: widgetUrl, title: title
       ),
       controller: controller
     )

@@ -44,6 +44,26 @@ final class BridgeTests: XCTestCase {
     }
     XCTAssertNil(future.lang)
     XCTAssertEqual(future.langCode, "de")
+    // A widget that does not send the mode, venue or layout sells seats.
+    XCTAssertEqual(future.mode, .book)
+    XCTAssertEqual(future.venueId, "")
+    XCTAssertEqual(future.layoutId, "")
+  }
+
+  func testAViewOnlyVenueIsReadyWithoutAnEvent() throws {
+    guard case let .ready(ready)? = BridgeMessage(raw: wire("ready", [
+      "eventId": "", "eventName": "", "venueName": "Shoham Arts", "lang": "he", "mode": "view",
+      "venueId": "ven_shoham_arts", "layoutId": "lay_main", "somethingNew": true,
+    ])) else { return XCTFail("not ready") }
+    XCTAssertEqual(ready, SeatMap3DReady(
+      eventId: "", eventName: "", venueName: "Shoham Arts", langCode: "he", mode: .view,
+      venueId: "ven_shoham_arts", layoutId: "lay_main"
+    ))
+    guard case let .ready(other)? = BridgeMessage(raw: wire("ready", ["eventId": "e", "lang": "en", "mode": "other"])) else {
+      return XCTFail("not ready")
+    }
+    XCTAssertEqual(other.mode, .book)
+    XCTAssertEqual(SeatMap3DMode.allCases.map(\.code), ["book", "view"])
   }
 
   func testSelectionAndCheckoutAreTypedWithPricesInMinorUnits() throws {
@@ -142,6 +162,15 @@ final class BridgeTests: XCTestCase {
     let ready = try JSONDecoder().decode(SeatMap3DReady.self, from: Data(#"{"eventId":"e","lang":"ar"}"#.utf8))
     XCTAssertEqual(ready.lang, .ar)
     XCTAssertTrue(ready.lang!.isRTL)
+    XCTAssertEqual(ready.mode, .book)
+    let venue = try JSONDecoder().decode(
+      SeatMap3DReady.self,
+      from: Data(#"{"eventId":"","eventName":"","venueName":"Hall","lang":"he","mode":"view","venueId":"ven_1","layoutId":"lay_1"}"#.utf8)
+    )
+    XCTAssertEqual(venue.mode, .view)
+    XCTAssertEqual(venue.venueId, "ven_1")
+    // Encodes as the widget sends it, so it decodes back the same.
+    XCTAssertEqual(try JSONDecoder().decode(SeatMap3DReady.self, from: JSONEncoder().encode(venue)), venue)
   }
 
   @MainActor

@@ -82,6 +82,10 @@ enum HostPage {
     var config: [String: AnyHashable] = ["publicKey": options.publicKey]
     if let event = options.event, !event.isEmpty { config["event"] = event }
     if let external = options.externalEvent, !external.isEmpty { config["externalEvent"] = external }
+    // `book` is render()'s default.
+    if options.mode == .view { config["mode"] = options.mode.code }
+    if let venue = options.venue, !venue.isEmpty { config["venue"] = venue }
+    if let layout = options.layout, !layout.isEmpty { config["layout"] = layout }
     if let lang = options.lang { config["lang"] = lang.code }
     if let theme = options.theme { config["theme"] = theme.code }
     if let accent = options.accent.flatMap(AccentColor.normalize) { config["accent"] = accent }

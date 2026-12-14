@@ -3,7 +3,8 @@
 // Run as is to try the built-in demo against a local widget (npm run dev -w @seatmap3d/widget), or
 // pass your own values as environment variables (in the scheme, or SIMCTL_CHILD_<NAME> with
 // `xcrun simctl launch`): SEATMAP3D_PUBLIC_KEY, SEATMAP3D_ORIGIN, SEATMAP3D_EVENT,
-// SEATMAP3D_WIDGET_URL (empty uses the hosted widget) and CHECKOUT_URL.
+// SEATMAP3D_VENUE (the view-only screen), SEATMAP3D_WIDGET_URL (empty uses the hosted widget) and
+// CHECKOUT_URL.
 import SeatMap3D
 import SwiftUI
 
@@ -16,6 +17,8 @@ enum Config {
   /// anything from it; the widget only runs as a page of that origin.
   static let origin = URL(string: env["SEATMAP3D_ORIGIN"] ?? "http://localhost:8080")!
   static let externalEvent = env["SEATMAP3D_EVENT"] ?? "teddy-football-demo-2027"
+  /// A venue from the SeatMap3D library, for the view-only screen.
+  static let venue = env["SEATMAP3D_VENUE"] ?? "ven_shoham_arts"
   /// The local widget. Empty uses the hosted widget.
   static let widgetUrl: URL? = {
     let value = env["SEATMAP3D_WIDGET_URL"] ?? "http://localhost:5173/"
@@ -79,6 +82,13 @@ struct TicketsScreen: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItemGroup(placement: .navigationBarTrailing) {
+        NavigationLink {
+          HallScreen()
+        } label: {
+          Image(systemName: "eye")
+        }
+        .accessibilityLabel("The hall, view only")
+
         Button {
           theme = theme == .dark ? .light : .dark
         } label: {
@@ -132,6 +142,29 @@ struct TicketsScreen: View {
       notice = ok ? "Order created. Continue to payment." : "Your seats were released."
     } catch {
       notice = "Could not reach the server."
+    }
+  }
+}
+
+/// View only: a hall from the SeatMap3D library in 3D, with the view from any seat and no prices or
+/// booking. Use `externalEvent` instead of `venue` for an event's hall.
+struct HallScreen: View {
+  @State private var notice: String?
+
+  var body: some View {
+    SeatMap3DView(
+      publicKey: Config.publicKey,
+      mode: .view,
+      venue: Config.venue,
+      origin: Config.origin,
+      theme: .dark,
+      widgetUrl: Config.widgetUrl,
+      onError: { error in notice = "\(error.code): \(error.message)" }
+    )
+    .navigationTitle("The hall")
+    .navigationBarTitleDisplayMode(.inline)
+    .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
+      Button("OK", role: .cancel) {}
     }
   }
 }

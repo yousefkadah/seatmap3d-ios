@@ -2,11 +2,11 @@
 
 The SeatMap3D 3D "view from your seat" picker for iPhone and iPad apps, in SwiftUI or UIKit, on `WKWebView`. iOS 15 and later.
 
-In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/yousefkadah/seatmap3d-ios` and choose **Up to Next Major** from `0.1.0`. Or in `Package.swift`:
+In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/yousefkadah/seatmap3d-ios` and choose **Up to Next Major** from `0.2.0`. Or in `Package.swift`:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/yousefkadah/seatmap3d-ios", from: "0.1.0"),
+  .package(url: "https://github.com/yousefkadah/seatmap3d-ios", from: "0.2.0"),
 ],
 targets: [
   .target(name: "Tickets", dependencies: [.product(name: "SeatMap3D", package: "seatmap3d-ios")]),
@@ -82,7 +82,10 @@ view.addSubview(seatMap)  // and constrain it; without a height constraint it is
 | Parameter | |
 | --- | --- |
 | `publicKey` | Required. `pk_live_...` or `pk_test_...`. |
-| `event` / `externalEvent` | One of them is required: the SeatMap3D event id, or your own id for it. |
+| `event` / `externalEvent` | One of them is required: the SeatMap3D event id, or your own id for it. In view mode, `venue` works instead. |
+| `mode` | `SeatMap3DMode` `.book` (the default) sells seats. `.view` only shows the hall: see [View only](#view-only). |
+| `venue` | View mode without an event: a venue from the SeatMap3D library (`ven_...`, listed on the dashboard's Venues page). Ignored when `event` or `externalEvent` is given. |
+| `layout` | One of the venue's layouts (`lay_...`). Nil shows the venue's first layout. |
 | `origin` | Required. A registered origin of your site, `https://host[:port]`. With a `pk_test_` key, `http://localhost:<port>` also works. |
 | `lang` | `SeatMap3DLang` `.he` `.en` `.ar` `.ru` `.fr` `.hi`. Nil uses the language set for your site in the dashboard. `lang.isRTL` is true for `.he` and `.ar`. |
 | `theme` | `SeatMap3DTheme` `.auto` (the widget's default, follows the device), `.light`, `.dark`. |
@@ -91,22 +94,37 @@ view.addSubview(seatMap)  // and constrain it; without a height constraint it is
 | `widgetUrl` | Override the hosted widget's URL (staging, local development). |
 | `title` | Accessible name of the widget. |
 | `controller` | A `SeatMap3DController`. |
-| `onReady` | `SeatMap3DReady`: `eventId`, `eventName`, `venueName`, `lang`. |
+| `onReady` | `SeatMap3DReady`: `eventId`, `eventName`, `venueName`, `lang`, `mode`, `venueId`, `layoutId`. `eventId` and `eventName` are empty when a venue is shown without an event. |
 | `onSelectionChange` | `SeatMap3DSelection`: `holdId`, `seats`, `total`, `currency`, `expiresAt`, on every change. |
 | `onCheckout` | The same, when the buyer presses *Continue*. Send `holdId` to your server. |
 | `onHoldExpired` | The hold ran out and the seats were released. |
-| `onError` | `SeatMap3DError`: `code`, `message`. An invalid `origin` or a missing key or event is `invalid_options`. |
+| `onError` | `SeatMap3DError`: `code`, `message`. An invalid `origin`, a missing key or event, or a `venue` without `mode: .view` is `invalid_options`. |
 | `onExternalLink` | The buyer tapped a link in the widget (venue sources, map attribution). The web view stays on the seat map. Without a handler the link opens in the system browser. |
 
 Prices (`seat.price`, `total`) are integers in the minor unit of the event's `currency`: agorot for ILS, fils for AED. `expiresAt` is a `Date`. `holdId` is nil while nothing is selected. The models are `Codable`; encoding a selection gives the widget's own JSON, with `expiresAt` as an ISO-8601 time.
 
-- Changing `publicKey`, `event`, `externalEvent`, `origin`, `accent`, `widgetUrl`, `maxSeats` or `title` reloads the widget.
+- Changing `publicKey`, `event`, `externalEvent`, `mode`, `venue`, `layout`, `origin`, `accent`, `widgetUrl`, `maxSeats` or `title` reloads the widget.
 - Changing `lang` or `theme` switches in place. Setting `lang` back to nil keeps the current language.
 - Callbacks are read from the latest update, so inline closures are fine.
 - The view fills the space it is offered, or is 640 points tall where the height is unlimited (in a `ScrollView`). Use `.frame(height:)` to size it.
 - The widget takes every gesture that starts on it, so it can rotate and zoom inside a scroll view.
 - If iOS ends the web view's content process (memory pressure), the widget loads again with the language and theme it showed.
 - `SeatMap3DUIView.isInspectable` turns on Safari's Web Inspector for the widget (iOS 16.4 and later).
+
+## View only
+
+To let visitors look around a hall in 3D and see the view from any seat, with no prices, no availability and no booking, pass `mode: .view`. Show an event's hall with `event` or `externalEvent`, or a venue from the library with `venue` (and `layout` for one of its layouts):
+
+```swift
+SeatMap3DView(
+  publicKey: "pk_live_...",
+  mode: .view,
+  venue: "ven_shoham_arts",
+  origin: URL(string: "https://tickets.example.com")!
+)
+```
+
+In view mode the widget holds nothing: `onSelectionChange`, `onCheckout` and `onHoldExpired` never run, and `maxSeats` is ignored. `onReady` and `onError` work as usual. In book mode a `venue` alone is refused with an `invalid_options` error.
 
 ## Controller
 
@@ -129,7 +147,7 @@ Calls made before the widget has loaded are delivered once it is ready. Use the 
 
 ## Local development
 
-Run the widget locally (`npm run dev -w @seatmap3d/widget`) and open `Example/SeatMap3DExample.xcodeproj`. The demo key `pk_test_demo` needs no backend. The example uses `pk_test_demo`, origin `http://localhost:8080` and the widget at `http://localhost:5173/`; set environment variables in the scheme to change them (`SEATMAP3D_PUBLIC_KEY`, `SEATMAP3D_ORIGIN`, `SEATMAP3D_EVENT`, `SEATMAP3D_WIDGET_URL`, empty for the hosted widget, and `CHECKOUT_URL`). From the command line:
+Run the widget locally (`npm run dev -w @seatmap3d/widget`) and open `Example/SeatMap3DExample.xcodeproj`. The demo key `pk_test_demo` needs no backend. The example uses `pk_test_demo`, origin `http://localhost:8080` and the widget at `http://localhost:5173/`; set environment variables in the scheme to change them (`SEATMAP3D_PUBLIC_KEY`, `SEATMAP3D_ORIGIN`, `SEATMAP3D_EVENT`, `SEATMAP3D_VENUE` for the view-only screen, `SEATMAP3D_WIDGET_URL`, empty for the hosted widget, and `CHECKOUT_URL`). From the command line:
 
 ```sh
 cd Example

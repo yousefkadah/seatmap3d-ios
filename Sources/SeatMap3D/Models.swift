@@ -24,6 +24,19 @@ public enum SeatMap3DTheme: String, Codable, CaseIterable, Sendable {
   public var code: String { rawValue }
 }
 
+/// What the widget is for.
+public enum SeatMap3DMode: String, Codable, CaseIterable, Sendable {
+  /// The default: buyers pick seats, the widget holds them and hands the hold to your checkout.
+  case book
+  /// Visitors look around the hall and see the view from any seat, with no prices, no availability
+  /// and no booking. The widget holds nothing, so the selection, checkout and hold-expired
+  /// callbacks never run.
+  case view
+
+  /// The code the widget uses: `book` or `view`.
+  public var code: String { rawValue }
+}
+
 /// A seat in the buyer's selection.
 public struct SeatMap3DSeat: Codable, Hashable, Identifiable, Sendable {
   public var id: String
@@ -139,22 +152,36 @@ public struct SeatMap3DSelection: Codable, Hashable, Sendable {
   }
 }
 
-/// The widget loaded the event.
+/// The widget loaded the event, or in view mode the venue.
 public struct SeatMap3DReady: Codable, Hashable, Sendable {
+  /// The event's id; empty in view mode when a venue is shown without an event.
   public var eventId: String
+  /// The event's name; empty in view mode when a venue is shown without an event.
   public var eventName: String
   public var venueName: String
   /// The language the widget shows, as its code.
   public var langCode: String
+  /// The mode the widget runs in, as the app asked.
+  public var mode: SeatMap3DMode
+  /// The venue shown (`ven_...`).
+  public var venueId: String
+  /// The venue's layout shown (`lay_...`).
+  public var layoutId: String
 
   /// The language the widget shows, or nil for a code this version doesn't know.
   public var lang: SeatMap3DLang? { SeatMap3DLang(code: langCode) }
 
-  public init(eventId: String, eventName: String, venueName: String, langCode: String) {
+  public init(
+    eventId: String, eventName: String, venueName: String, langCode: String, mode: SeatMap3DMode = .book,
+    venueId: String = "", layoutId: String = ""
+  ) {
     self.eventId = eventId
     self.eventName = eventName
     self.venueName = venueName
     self.langCode = langCode
+    self.mode = mode
+    self.venueId = venueId
+    self.layoutId = layoutId
   }
 
   init?(json: JSONValue?) {
@@ -163,13 +190,18 @@ public struct SeatMap3DReady: Codable, Hashable, Sendable {
       eventId: o["eventId"].string(),
       eventName: o["eventName"].string(),
       venueName: o["venueName"].string(),
-      langCode: o["lang"].string()
+      langCode: o["lang"].string(),
+      // A widget that does not report a mode sells seats.
+      mode: SeatMap3DMode(rawValue: o["mode"].string()) ?? .book,
+      venueId: o["venueId"].string(),
+      layoutId: o["layoutId"].string()
     )
   }
 
   enum CodingKeys: String, CodingKey {
     case eventId, eventName, venueName
     case langCode = "lang"
+    case mode, venueId, layoutId
   }
 
   public init(from decoder: Decoder) throws {
@@ -180,7 +212,8 @@ public struct SeatMap3DReady: Codable, Hashable, Sendable {
   }
 }
 
-/// Something went wrong, such as `invalid_options` (no key, no event, or a bad origin).
+/// Something went wrong, such as `invalid_options` (no key, no event, a venue without view mode, or
+/// a bad origin).
 public struct SeatMap3DError: Error, LocalizedError, Codable, Hashable, Sendable {
   public var code: String
   public var message: String
