@@ -1,3 +1,6 @@
+> **This package is now Seat3DMap.** Use [seat3dmap-ios](https://github.com/yousefkadah/seat3dmap-ios).
+> This repository is no longer updated, and its versions don't work with today's widget.
+
 # SeatMap3D for iOS
 
 The SeatMap3D 3D "view from your seat" picker for iPhone and iPad apps, in SwiftUI or UIKit, on `WKWebView`. iOS 15 and later.
